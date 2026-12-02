@@ -18,5 +18,9 @@
   {
     "name": "auto-zusammenschnitt",
     "branche": "auto"
+  },
+  {
+    "name": "immo-hausrundgang",
+    "branche": "immo"
   }
 ]

@@ -158,7 +158,8 @@
   const pinMq = mq('(min-width: 1025px) and (min-height: 680px)');
   let pinOn = false;
   let pinIndex = -1;
-  const panelVideo = pin ? $('[data-panel-video]', pin) : null;
+  // Jedes Panel kann ein eigenes Reel haben; angepinnt läuft nur das des sichtbaren Panels
+  const panelVideos = pinPanels.map((p) => $('[data-panel-video]', p));
   const setPanel = (i) => {
     if (i === pinIndex) return;
     pinIndex = i;
@@ -167,7 +168,7 @@
       if (pinOn) p.setAttribute('aria-hidden', String(k !== i)); else p.removeAttribute('aria-hidden');
     });
     pinMarks.forEach((m, k) => m.classList.toggle('is-on', k === i));
-    if (panelVideo) { if (i === 0) play(panelVideo); else pause(panelVideo); }
+    panelVideos.forEach((v, k) => { if (v) { if (k === i) play(v); else pause(v); } });
   };
   const syncPin = () => {
     pinOn = !!pin && pinMq.matches && !reduce;
@@ -195,12 +196,16 @@
       const total = pin.offsetHeight - window.innerHeight;
       window.scrollTo({ top: pin.offsetTop + total * ((k + 0.5) / pinPanels.length), behavior: reduce ? 'auto' : 'smooth' });
     }));
-    if (panelVideo && 'IntersectionObserver' in window) {
-      new IntersectionObserver(([en]) => {
+    if (panelVideos.some(Boolean) && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
         if (pinOn) return;
-        if (en.isIntersecting) play(panelVideo); else pause(panelVideo);
-      }, { threshold: 0.5 }).observe(panelVideo);
-      videoHooks.push(() => { if (!canPlayVideo()) pause(panelVideo); else if (pinOn && pinIndex === 0) play(panelVideo); });
+        entries.forEach((en) => { if (en.isIntersecting) play(en.target); else pause(en.target); });
+      }, { threshold: 0.5 });
+      panelVideos.forEach((v) => v && io.observe(v));
+      videoHooks.push(() => panelVideos.forEach((v, k) => {
+        if (!v) return;
+        if (!canPlayVideo()) pause(v); else if (pinOn && pinIndex === k) play(v);
+      }));
     }
   }
 
